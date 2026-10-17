@@ -27,15 +27,15 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 
 ### Phase 4 — Retrieval
 - [x] Vector top-20 + FTS top-20 → RRF → optional rerank → top-k
-- [ ] Query rewrite (LLM; mock passthrough), per-KB settings (topK, threshold, hybrid)
+- [x] Query rewrite (LLM; mock passthrough), per-KB settings (topK, threshold, hybrid)
 - [x] Tests: RRF merge, hybrid on/off, KB isolation
 
 ### Phase 5 — Answering
-- [ ] `LlmProvider` (OpenAI, Anthropic, Mock extractive), grounded prompt with delimiters
-- [ ] Citation validator, two-gate fallback, confidence, context-token budget
-- [ ] Chat SSE endpoint, conversations, chunk endpoint, feedback
-- [ ] Prompt-injection test document + test
-- [ ] Tests: validator, fallback, chat citations point to real chunks, out-of-scope → fallback
+- [x] `LlmProvider` (OpenAI, Anthropic, Mock extractive), grounded prompt with delimiters
+- [x] Citation validator, two-gate fallback, confidence, context-token budget
+- [x] Chat SSE endpoint, conversations, chunk endpoint, feedback
+- [x] Prompt-injection test document + test
+- [x] Tests: validator, fallback, chat citations point to real chunks, out-of-scope → fallback
 
 ### Phase 6 — Eval harness
 - [ ] Eval sets/items CRUD, CSV import, candidate generation (30, heuristic in mock)

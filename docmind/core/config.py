@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     chunk_target_tokens: int = 500
     chunk_overlap_tokens: int = 80
     max_context_tokens: int = 3000
-    max_answer_tokens: int = 700
+    max_answer_tokens: int = 4000
 
     public_rate_limit_per_minute: int = 20
     login_rate_limit_per_minute: int = 10
