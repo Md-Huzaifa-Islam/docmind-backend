@@ -18,12 +18,12 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Seed skeleton (org, admin, KB)
 
 ### Phase 3 — Ingestion
-- [ ] Parsers: PDF, DOCX, MD, TXT, URL (trafilatura) + sitemap (≤ 50), SSRF guard
-- [ ] Cleaner, structure-aware chunker (500 / 80 overlap, page, heading path, offsets)
-- [ ] `EmbeddingProvider` (OpenAI, Mock 384-d hashed BoW), batching
-- [ ] Celery tasks parse → clean → chunk → embed → index with status; retry; delete removes chunks
-- [ ] Content-hash skip; upload limits (20 MB, types)
-- [ ] Tests: chunker boundaries/overlap/offsets, hash skip, pipeline end to end
+- [x] Parsers: PDF, DOCX, MD, TXT, URL (trafilatura) + sitemap (≤ 50), SSRF guard
+- [x] Cleaner, structure-aware chunker (500 / 80 overlap, page, heading path, offsets)
+- [x] `EmbeddingProvider` (OpenAI, Mock 384-d hashed BoW), batching
+- [x] Celery tasks parse → clean → chunk → embed → index with status; retry; delete removes chunks
+- [x] Content-hash skip; upload limits (20 MB, types)
+- [x] Tests: chunker boundaries/overlap/offsets, hash skip, pipeline end to end
 
 ### Phase 4 — Retrieval
 - [ ] Vector top-20 + FTS top-20 → RRF → optional rerank → top-k

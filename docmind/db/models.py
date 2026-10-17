@@ -121,6 +121,8 @@ class Document(Base):
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     content_hash: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[DocStatus] = mapped_column(_enum(DocStatus, "doc_status"), default=DocStatus.QUEUED)
+    # Identifies the current pipeline run; steps of a superseded run (re-upload) do nothing.
+    run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     failed_step: Mapped[str | None] = mapped_column(String(20))
     error: Mapped[str | None] = mapped_column(Text)
     page_count: Mapped[int | None] = mapped_column(Integer)

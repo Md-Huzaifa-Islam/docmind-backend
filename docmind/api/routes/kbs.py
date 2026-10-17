@@ -13,6 +13,7 @@ from docmind.core.errors import AppError
 from docmind.core.kb_settings import dump_settings, load_settings
 from docmind.core.security import new_public_key
 from docmind.db.models import Chunk, DocStatus, Document, KnowledgeBase
+from docmind.ingestion import storage
 
 router = APIRouter(tags=["knowledge bases"])
 
@@ -143,4 +144,5 @@ def delete_kb(kb_id: str, user: AdminUser, db: Db) -> Response:
     kb = get_kb_for(db, user, kb_id)
     db.delete(kb)
     db.commit()
+    storage.remove_kb(kb.id)
     return Response(status_code=204)
