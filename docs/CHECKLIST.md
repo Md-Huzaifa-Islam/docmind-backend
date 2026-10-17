@@ -45,10 +45,10 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [ ] Test: seed set (30 + 5) metrics within expected ranges (needs phase 10 seed)
 
 ### Phase 9 — Public widget API
-- [ ] `GET /public/:key/config`, `POST /public/:key/chat` (SSE), 20/min/IP limit, CORS config
+- [x] `GET /public/:key/config`, `POST /public/:key/chat` (SSE), 20/min/IP limit, CORS config
 
 ### Analytics
-- [ ] Questions per day, low-confidence list, top cited docs, feedback ratio
+- [x] Questions per day, low-confidence list, top cited docs, feedback ratio
 
 ### Phase 10 — Seed & docs
 - [ ] ~15 Northwind docs (markdown + PDF) written to `/seed-docs`, ingested

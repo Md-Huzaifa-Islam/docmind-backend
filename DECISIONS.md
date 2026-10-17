@@ -47,3 +47,10 @@ One line per decision, with the reason.
 - A run snapshots its configuration (top-k, hybrid, threshold, providers, models, prompt version, judge) so runs stay comparable after settings change. Overrides (top-k, hybrid, threshold) are per run; only one run per set may be in progress.
 - Runs execute on the Celery worker; the CLI runs synchronously in-process against the same database and writes the markdown report.
 - Cost is estimated from token usage and a small list-price table in `docmind/eval/metrics.py` (mock = $0).
+
+## Widget API & analytics
+- Backend phases 9 (public widget API) and analytics, and the seed (phase 10), are built before the frontend: the repos are separate, and the UI is then built and tested against real data.
+- Public widget routes are anonymous and keyed by the KB's public key. The widget sends a random `anonId` (kept in the visitor's localStorage); only that id can continue a conversation or rate its answers. No retrieval debug and no file downloads are exposed publicly (the source passage is shown instead).
+- Widget CORS is handled by a dedicated middleware for `/api/v1/public/*` (any origin in `WIDGET_ALLOWED_ORIGINS`, `*` by default, never with credentials); a KB's `allowedOrigins` is also enforced server-side against the `Origin` header. All other routes keep the credentialed allowlist.
+- Widget chat is limited to `PUBLIC_RATE_LIMIT_PER_MINUTE` (20) per IP per KB with a Redis fixed window; uvicorn trusts `X-Forwarded-For` so the client IP survives the Next.js proxy.
+- Analytics are computed in SQL on request (no rollup tables): at portfolio scale this is milliseconds, and it keeps numbers exact. The content-gap list groups refused/low-confidence answers by their (case-insensitive) question.
