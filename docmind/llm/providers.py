@@ -10,7 +10,7 @@ from typing import Any, ClassVar, Protocol
 
 import httpx
 
-from docmind.answering.injection import looks_like_injection
+from docmind.answering.injection import trusted_sentences
 from docmind.core.config import get_settings
 from docmind.llm.embeddings import ProviderError
 from docmind.llm.prompts import (
@@ -21,7 +21,7 @@ from docmind.llm.prompts import (
     build_answer_prompt,
     build_rewrite_prompt,
 )
-from docmind.llm.text import content_terms, split_sentences
+from docmind.llm.text import content_terms
 
 
 @dataclass
@@ -75,8 +75,8 @@ class MockLlmProvider:
         for c in context:
             heading_terms = set(content_terms(c.heading_path))
             best: tuple[float, str] | None = None
-            for sentence in split_sentences(c.text):
-                if looks_like_injection(sentence) or len(sentence) < 12:
+            for sentence in trusted_sentences(c.text):
+                if len(sentence) < 12:
                     continue
                 terms = set(content_terms(sentence))
                 matched = q_terms & terms

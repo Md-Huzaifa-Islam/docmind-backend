@@ -17,7 +17,7 @@ from docmind.answering.injection import looks_like_injection
 from docmind.db.models import Chunk, Document
 from docmind.llm.embeddings import ProviderError
 from docmind.llm.providers import LlmProvider, Usage, get_llm
-from docmind.llm.text import content_terms, split_sentences
+from docmind.llm.text import content_terms, lower_first, split_sentences
 
 GENERATE_SYSTEM = """Write one question a customer could ask that the documentation excerpt answers, and the answer in one or two sentences using only the excerpt.
 Reply with JSON only: {"question": "...", "answer": "..."}"""
@@ -41,7 +41,7 @@ def heuristic_question(heading_path: str, title: str) -> str:
     leaf = (heading_path.split(" > ")[-1] if heading_path else title).strip().rstrip(".:")
     if leaf.endswith("?"):
         return leaf
-    low = leaf[0].lower() + leaf[1:] if leaf else leaf
+    low = lower_first(leaf)
     m = re.match(
         r"(?i)^(how to|setting up|configuring|enabling|connecting|creating|rotating|resetting)\s+(.*)", leaf
     )
@@ -57,7 +57,7 @@ def heuristic_question(heading_path: str, title: str) -> str:
             "how to": "",
         }[m.group(1).lower()]
         rest = m.group(2)
-        return f"How do I {verb + ' ' if verb else ''}{rest[0].lower() + rest[1:]}?"
+        return f"How do I {verb + ' ' if verb else ''}{lower_first(rest)}?"
     return f"What does the documentation say about {low}?"
 
 

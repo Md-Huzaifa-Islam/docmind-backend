@@ -67,3 +67,10 @@ def split_sentences(text: str) -> list[str]:
     for line in text.split("\n"):
         out.extend(s.strip() for s in _SENT.split(line) if s.strip())
     return out
+
+
+def lower_first(text: str) -> str:
+    """Lower-cases the first letter for use mid-sentence, but keeps acronyms ("API keys")."""
+    if len(text) > 1 and text[1].isupper():
+        return text
+    return text[:1].lower() + text[1:]

@@ -28,10 +28,15 @@ from docmind.db.models import (
 from docmind.llm.embeddings import ProviderError
 from docmind.llm.prompts import STARTERS_SYSTEM
 from docmind.llm.providers import Usage, get_llm
+from docmind.llm.text import lower_first
 
 router = APIRouter(tags=["chat"])
 
-SSE_HEADERS = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"}
+SSE_HEADERS = {
+    "Cache-Control": "no-cache, no-transform",
+    "X-Accel-Buffering": "no",
+    "Connection": "keep-alive",
+}
 
 
 class ChatIn(CamelModel):
@@ -285,7 +290,7 @@ def starter_questions(db: Session, kb_id: uuid.UUID, n: int = 4) -> list[str]:
     for h in top:
         if h.lower() in {"overview", "introduction", "summary", "contents"}:
             continue
-        q = h if h.endswith("?") else f"What should I know about {h[0].lower() + h[1:]}?"
+        q = h if h.endswith("?") else f"What should I know about {lower_first(h)}?"
         picked.append(q)
         if len(picked) == n:
             break
