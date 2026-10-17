@@ -4,6 +4,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("docmind.errors")
@@ -42,6 +43,13 @@ def install_error_handlers(app: FastAPI) -> None:
             {"path": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]}
             for e in exc.errors()
         ]
+        return JSONResponse(
+            _body("VALIDATION_FAILED", "Request validation failed", {"issues": issues}), status_code=422
+        )
+
+    @app.exception_handler(ValidationError)
+    async def _model_validation(_: Request, exc: ValidationError) -> JSONResponse:
+        issues = [{"path": ".".join(str(p) for p in e["loc"]), "message": e["msg"]} for e in exc.errors()]
         return JSONResponse(
             _body("VALIDATION_FAILED", "Request validation failed", {"issues": issues}), status_code=422
         )

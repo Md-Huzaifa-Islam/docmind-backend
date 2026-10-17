@@ -21,7 +21,7 @@ lint:
 	$(UV) run ruff format --check .
 
 fmt:
-	$(UV) run ruff check --fix .
+	-$(UV) run ruff check --fix .
 	$(UV) run ruff format .
 
 typecheck:

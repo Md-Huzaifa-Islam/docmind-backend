@@ -41,6 +41,10 @@ def _database() -> Iterator[None]:
     _ensure_database()
     cfg = Config("alembic.ini")
     command.upgrade(cfg, "head")
+    engine = create_engine(_base)
+    with engine.begin() as c:
+        c.execute(text("TRUNCATE organizations CASCADE"))
+    engine.dispose()
     from docmind.core.redis import get_redis
 
     get_redis().flushdb()
@@ -53,3 +57,13 @@ def client() -> Iterator[TestClient]:
 
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def world() -> "World":
+    from tests.factories import make_world
+
+    return make_world()
+
+
+from tests.factories import World  # noqa: E402

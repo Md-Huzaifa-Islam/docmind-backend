@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from docmind.api.routes import health
+from docmind.api.routes import auth, health, kbs
 from docmind.core.config import get_settings
 from docmind.core.errors import install_error_handlers
 from docmind.core.logging import configure_logging, request_id_var
@@ -65,4 +65,6 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(health.router)
+    for r in (auth.router, kbs.router):
+        app.include_router(r, prefix=API_PREFIX)
     return app

@@ -12,10 +12,10 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Makefile, `.env.example`, ruff, mypy, pytest, CI (lint, typecheck, tests with Postgres + Redis, Docker build)
 
 ### Phase 2 — Models, migrations, auth
-- [ ] SQLAlchemy models (spec §5) + Alembic migration (vector HNSW, GIN tsv, kb index)
-- [ ] Auth: `POST /auth/login` (cookie + bearer), `GET /me`, CSRF header for cookie writes
-- [ ] KB CRUD + settings, org scoping on every query
-- [ ] Seed skeleton (org, admin, KB)
+- [x] SQLAlchemy models (spec §5) + Alembic migration (vector HNSW, GIN tsv, kb index)
+- [x] Auth: `POST /auth/login` (cookie + bearer), `GET /me`, CSRF header for cookie writes
+- [x] KB CRUD + settings, org scoping on every query
+- [x] Seed skeleton (org, admin, KB)
 
 ### Phase 3 — Ingestion
 - [ ] Parsers: PDF, DOCX, MD, TXT, URL (trafilatura) + sitemap (≤ 50), SSRF guard
