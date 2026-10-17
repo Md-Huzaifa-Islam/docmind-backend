@@ -1,0 +1,35 @@
+# Decisions
+
+One line per decision, with the reason.
+
+## Layout & tooling
+- Frontend and backend are separate repositories that share no code (owner's layout). This repo holds the FastAPI API, the Celery worker, the eval harness and CLI, the seed script and the seed docs. The spec's `widget/` lives in the frontend repo (it is a browser bundle served by the web app).
+- The spec is at `requirements/PROJECT_REQUIREMENTS.md` (owner's layout).
+- The Python package is `docmind` (subpackages `api`, `core`, `db`, `ingestion`, `retrieval`, `llm`, `answering`, `eval`, `workers`, `seed`) instead of `app/`, so the spec's CLI `python -m docmind.eval run …` works literally.
+- Dependencies and the Python version (3.12, as the spec fixes) are managed with `uv` and a committed `uv.lock`; the Docker image installs from the lock.
+- Sync SQLAlchemy 2 + psycopg 3 everywhere (API runs sync endpoints in FastAPI's thread pool). Celery tasks, the CLI and the API then share the same session code; there is no async/sync duplication.
+- Compose host ports default to Postgres 5435 / Redis 6381 / API 8000 so they don't clash with the other portfolio projects. The compose file creates the `docmind-net` network the frontend joins.
+
+## Data
+- `Document.text` keeps the cleaned full text (in a separate `document_texts` table so list queries stay light). Chunk `char_start/char_end` index into it, so the source viewer can highlight the exact passage with surrounding context for every file type.
+- Re-uploading a file with the same sha256 in the same knowledge base is skipped (the existing document is returned with `skipped: true`). Uploading a different file with the same name replaces that document: it is re-processed and its chunks are swapped atomically.
+- Chunks are written inactive and switched on by the `index` step in one transaction that also deletes the previous generation, so search never sees a half-processed document.
+- `chunks.tsv` is a generated column (`to_tsvector('english', heading_path || text)`), so the full-text index can never drift from the text.
+- The embedding dimension comes from `EMBEDDING_DIM` (384 for the mock, 1536 for `text-embedding-3-small`); the initial migration reads it, and switching providers means a new database or a re-embed migration (documented).
+- Knowledge bases get a `slug` (seed: `demo`) so the CLI can say `--kb demo`.
+
+## Ingestion
+- Tokens are counted with a deterministic regex word-piece estimator instead of `tiktoken`, because tiktoken downloads its BPE files at runtime and the stack must work offline. It is within a few percent of cl100k on English prose; budgets are approximate by design.
+- PDFs are parsed with `pypdf` page by page; page boundaries are chunk boundaries so every chunk has one `page_number`. PDF headings are detected heuristically (short line, no final punctuation, followed by body text).
+- URL ingestion is SSRF-guarded (http/https only, every resolved IP must be public, redirects re-checked, 10 s timeout, 5 MB cap). Sitemaps are capped at 50 pages.
+- Pipeline intermediate results (raw text, cleaned text, chunks) are stored in Postgres rather than passed through Redis, so each step is retryable on its own and large documents don't bloat the broker.
+
+## Retrieval & answering
+- The refusal threshold uses the best cosine similarity among the retrieved chunks (not the RRF score, which only encodes rank). Defaults are per embedding provider and editable per knowledge base.
+- Two refusal gates: (1) best similarity below the threshold → fallback without calling the LLM (saves cost and latency); (2) after generation, an answer with no valid citation → fallback. This is stricter than the spec's "no citations AND low score", and matches "every factual sentence must map to a chunk".
+- The citation validator removes markers that point outside the retrieved set and drops answer sentences left with no valid citation; what it changed is stored in `retrievalDebug.validation`.
+- Streaming: real providers stream raw tokens, and a final `done` event carries the validated answer, which replaces the streamed text in the UI. The mock answers instantly and streams the already-validated answer word by word.
+- Mock LLM: extractive. It scores the sentences of the top chunks by content-word overlap with the question, takes the best 1–3 (at most one per chunk, in rank order), and cites each. It skips sentences that look like instructions aimed at an assistant (prompt-injection patterns), which mirrors the system prompt rule for real models.
+- Mock query rewriting passes the question through (as the spec says); real providers rewrite follow-ups into standalone questions.
+- The reranker interface exists with a no-op mock; no real reranker is wired (the spec makes it optional).
+- Confidence = 0.6 × normalized best similarity + 0.4 × citation coverage; High ≥ 0.7, Medium ≥ 0.45, otherwise Low.

@@ -1,0 +1,78 @@
+name: docmind-backend
+
+# Creates the `docmind-net` network; the frontend repo's compose joins it and proxies
+# /api/v1 to `api:8000`.
+x-app: &app
+  build: .
+  image: docmind-backend:local
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgresql+psycopg://docmind:docmind@postgres:5432/docmind
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - uploads:/data/uploads
+    - ./seed-docs:/app/seed-docs:ro
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  networks: [docmind]
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: docmind
+      POSTGRES_PASSWORD: docmind
+      POSTGRES_DB: docmind
+    ports: ['${POSTGRES_PORT:-5435}:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U docmind -d docmind']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [docmind]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports: ['${REDIS_PORT:-6381}:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [docmind]
+
+  api:
+    <<: *app
+    command: ['api']
+    ports: ['${API_PORT:-8000}:8000']
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: ['worker']
+    healthcheck:
+      test: ['CMD', 'test', '-f', '/tmp/docmind-worker-ready']
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 10
+
+volumes:
+  pgdata:
+  uploads:
+
+networks:
+  docmind:
+    name: docmind-net
