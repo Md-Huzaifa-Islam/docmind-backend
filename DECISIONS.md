@@ -54,3 +54,11 @@ One line per decision, with the reason.
 - Widget CORS is handled by a dedicated middleware for `/api/v1/public/*` (any origin in `WIDGET_ALLOWED_ORIGINS`, `*` by default, never with credentials); a KB's `allowedOrigins` is also enforced server-side against the `Origin` header. All other routes keep the credentialed allowlist.
 - Widget chat is limited to `PUBLIC_RATE_LIMIT_PER_MINUTE` (20) per IP per KB with a Redis fixed window; uvicorn trusts `X-Forwarded-For` so the client IP survives the Next.js proxy.
 - Analytics are computed in SQL on request (no rollup tables): at portfolio scale this is milliseconds, and it keeps numbers exact. The content-gap list groups refused/low-confidence answers by their (case-insensitive) question.
+
+## Seed
+- The 16 Northwind documents (13 markdown, 3 PDF) live as Python data in `docmind/seed/content.py`; `python -m docmind.seed` writes them to `seed-docs/` (committed so they can be browsed and uploaded by hand) and ingests them through the same pipeline steps the worker runs. PDFs put one section per page and use fixed metadata dates so their bytes, and content hashes, are stable between runs. If `seed-docs/` is read-only (compose mounts it read-only) and differs, the seed writes to a temp dir instead.
+- The seed resets the demo KB every time (documents, conversations, eval sets), so the demo is reproducible.
+- One seeded document (`reseller-partner-notes.md`) contains a planted prompt-injection paragraph, so the demo shows it being flagged in the debug panel and ignored in answers.
+- The 60 historical conversations are real pipeline answers to a fixed list of questions (including deliberate content gaps); only their timestamps are spread over the last 30 days, and feedback is assigned with a seeded RNG.
+- Two eval runs are seeded (top-k 3 vector-only baseline, and the default top-k 6 hybrid) so the dashboard and comparison have data.
+- Mock model tuning came from the eval report, with general rules rather than per-question fixes: question terms are IDF-weighted over the retrieved excerpts (a word found in every excerpt, like the company name, carries little weight), question-only words ("often", "many", "take") are stop words, and a second sentence is added only when it scores ≥ 80% of the best one. This took the seed set from 48% to 69% correctness and from 80% to 100% refusal accuracy.

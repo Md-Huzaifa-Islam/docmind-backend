@@ -16,7 +16,7 @@ _HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
 _LIST_OR_TABLE = re.compile(r"^\s*([-*+•]\s|\d+[.)]\s|\|)")
 _PAGE_NUMBER = re.compile(r"^\s*(page\s*)?\d+(\s*(of|/)\s*\d+)?\s*$", re.IGNORECASE)
 _SPACES = re.compile(r"[ \t\f\v]+")
-_END_PUNCT = ".,;:!?)\"'"
+_END_PUNCT = ".,;:!?)\"'-"
 
 
 def normalize(text: str) -> str:
@@ -172,7 +172,8 @@ def _clean_pdf(doc: ParsedDocument, b: _Builder) -> None:
         for i, line in enumerate(lines):
             nxt = lines[i + 1] if i + 1 < len(lines) else None
             prev_ended = not para or (para[-1][-1:] in ".!?:" and len(para[-1]) < 0.85 * width)
-            if prev_ended and looks_like_heading(line) and nxt is not None and not looks_like_heading(nxt):
+            # A title directly followed by a section heading is two headings, not a paragraph.
+            if prev_ended and looks_like_heading(line) and nxt is not None and not nxt[:1].islower():
                 _flush(b, para, page.page)
                 b.add("heading", line, level=1 if first_heading and page.page == 1 else 2, page=page.page)
                 first_heading = False

@@ -108,3 +108,14 @@ def test_pdf_hyphenation_and_wrapped_lines_are_joined() -> None:
 def test_plain_text_headings_detected() -> None:
     doc = clean(ParsedDocument(pages=[ParsedPage(None, "Getting Started\n\nInstall the app. Then sign in.")]))
     assert [b.kind for b in doc.blocks] == ["heading", "para"]
+
+
+def test_pdf_title_followed_by_section_heading_are_both_headings() -> None:
+    page = ParsedPage(1, "Refund Policy\nRefund window\nCustomers can request a full refund within 30 days.")
+    doc = clean(ParsedDocument(pages=[page], flavor="pdf"))
+    assert [(b.kind, doc.text[b.start : b.end]) for b in doc.blocks] == [
+        ("heading", "Refund Policy"),
+        ("heading", "Refund window"),
+        ("para", "Customers can request a full refund within 30 days."),
+    ]
+    assert chunk_document(doc)[0].heading_path == "Refund Policy > Refund window"

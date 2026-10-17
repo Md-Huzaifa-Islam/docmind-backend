@@ -2,6 +2,7 @@
 offline Mock that answers extractively from the retrieved chunks."""
 
 import json
+import math
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import lru_cache
@@ -45,14 +46,16 @@ class LlmProvider(Protocol):
 
 
 class MockLlmProvider:
-    """Extractive answers: for each retrieved chunk, the sentence sharing the most content
-    terms with the question; the best 1-3 (relative to the top score) are returned in rank
-    order, each cited. Sentences that look like instructions to an AI are never used."""
+    """Extractive answers: for each retrieved chunk, the sentence sharing the most
+    (IDF-weighted) content terms with the question; the best one or two are returned in
+    rank order, each cited. If the best sentence covers too little of the question, the
+    answer is NO_ANSWER. Sentences that look like instructions to an AI are never used."""
 
     name = "mock"
     model = "extractive-v1"
-    MIN_COVERAGE = 0.34  # share of question terms the best sentence must contain
-    MAX_SENTENCES = 3
+    MIN_COVERAGE = 0.34  # share of the question's (IDF-weighted) terms the best sentence must contain
+    MAX_SENTENCES = 2
+    SECOND_SENTENCE_RATIO = 0.8  # another excerpt's sentence is added only if nearly as relevant
 
     def rewrite_query(self, history: list[tuple[str, str]], question: str, usage: Usage) -> str:
         usage.model = self.model
@@ -60,8 +63,14 @@ class MockLlmProvider:
 
     def answer_text(self, question: str, context: list[ContextChunk]) -> str:
         q_terms = set(content_terms(question))
-        if not q_terms:
+        if not q_terms or not context:
             return NO_ANSWER
+        # IDF over the retrieved excerpts: a term found in every excerpt ("northwind") says
+        # little about relevance; a term found nowhere (the thing being asked about) weighs most.
+        docs = [set(content_terms(f"{c.heading_path} {c.text}")) for c in context]
+        n = len(docs)
+        weight = {t: math.log(1 + n / (sum(t in d for d in docs) + 0.5)) for t in q_terms}
+        total = sum(weight.values())
         candidates: list[tuple[float, int, str]] = []
         for c in context:
             heading_terms = set(content_terms(c.heading_path))
@@ -70,10 +79,12 @@ class MockLlmProvider:
                 if looks_like_injection(sentence) or len(sentence) < 12:
                     continue
                 terms = set(content_terms(sentence))
-                hits = len(q_terms & terms)
-                if hits == 0:
+                matched = q_terms & terms
+                if not matched:
                     continue
-                score = hits + 0.5 * len(q_terms & heading_terms - terms)
+                score = sum(weight[t] for t in matched) + 0.5 * sum(
+                    weight[t] for t in (q_terms & heading_terms) - terms
+                )
                 if best is None or score > best[0]:
                     best = (score, sentence)
             if best is not None:
@@ -81,10 +92,10 @@ class MockLlmProvider:
         if not candidates:
             return NO_ANSWER
         top = max(s for s, _, _ in candidates)
-        if top / len(q_terms) < self.MIN_COVERAGE:
+        if top / total < self.MIN_COVERAGE:
             return NO_ANSWER
         chosen = sorted(candidates, key=lambda x: (-x[0], x[1]))[: self.MAX_SENTENCES]
-        chosen = [c for c in chosen if c[0] >= 0.6 * top]
+        chosen = [c for c in chosen if c[0] >= self.SECOND_SENTENCE_RATIO * top]
         chosen.sort(key=lambda x: x[1])
         parts = []
         for _, marker, sentence in chosen:

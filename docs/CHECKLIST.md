@@ -42,7 +42,7 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Runs (Celery): hit@k, correctness, faithfulness, refusal accuracy, latency p50/p95, cost
 - [x] Compare endpoint, CLI `python -m docmind.eval run --kb demo --set default` → `docs/eval-report.md`
 - [x] Tests: metrics, runs, compare, CSV, generation, CLI report
-- [ ] Test: seed set (30 + 5) metrics within expected ranges (needs phase 10 seed)
+- [x] Test: seed set (30 + 5) metrics within expected ranges (needs phase 10 seed)
 
 ### Phase 9 — Public widget API
 - [x] `GET /public/:key/config`, `POST /public/:key/chat` (SSE), 20/min/IP limit, CORS config
@@ -51,13 +51,13 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Questions per day, low-confidence list, top cited docs, feedback ratio
 
 ### Phase 10 — Seed & docs
-- [ ] ~15 Northwind docs (markdown + PDF) written to `/seed-docs`, ingested
-- [ ] Eval set 30 + 5, completed runs, ~60 historical conversations
+- [x] ~15 Northwind docs (markdown + PDF) written to `/seed-docs`, ingested
+- [x] Eval set 30 + 5, completed runs, ~60 historical conversations
 - [ ] README (pipeline diagram, hallucination prevention, eval table), architecture.md, portfolio.md
 
 ## Acceptance (spec §13, backend items)
 - [ ] Full app and eval suite run with zero API keys
-- [ ] Out-of-scope questions get the fallback
-- [ ] `docs/eval-report.md` generated from the CLI
-- [ ] Injected-instruction document does not change behavior
+- [x] Out-of-scope questions get the fallback
+- [x] `docs/eval-report.md` generated from the CLI
+- [x] Injected-instruction document does not change behavior
 - [ ] CI green, README complete

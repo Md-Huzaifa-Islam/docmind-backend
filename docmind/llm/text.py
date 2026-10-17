@@ -12,6 +12,7 @@ STOPWORDS = frozenset(
     those through to too under until up very was we were what when where which while who
     whom why will with would you your yours yourself please tell know get got want need i'm
     can't don't
+    often many much happen happens happened take takes taken
     """.split()  # noqa: SIM905
 )
 
