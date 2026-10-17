@@ -60,4 +60,4 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Out-of-scope questions get the fallback
 - [x] `docs/eval-report.md` generated from the CLI
 - [x] Injected-instruction document does not change behavior
-- [ ] CI green, README complete
+- [x] CI green, README complete

@@ -42,3 +42,8 @@
 - Found and fixed through the eval report: PDF titles followed directly by a section heading were merged into the body text (now two headings; regression test added); mock answers improved with IDF weighting and question-word stop words.
 - Verified: 86 tests incl. the spec's seed-set test (hit@6 ≥ 95%, refusal accuracy 100%, faithfulness ≥ 95%, false refusals ≤ 10%, correctness 55–90%, p95 < 300 ms, identical metrics on a second run). In Docker: seed in 1.6 s; `make eval` → `docs/eval-report.md`: hit@6 100%, correctness 68.8%, faithfulness 100%, refusal accuracy 100%, false refusals 6.7%, p50/p95 8/13 ms.
 - Next: frontend repo (phases 7–9), then README/architecture/portfolio docs.
+
+## Final verification (2026-10-18)
+- Docs: README (results table, "How hallucinations are prevented", mermaid pipeline, API, providers), `docs/architecture.md`, `docs/portfolio.md` (case study with measured numbers + owner TODO table).
+- Clean room: fresh clones of both repos, fresh volumes → `docker compose up` (17 s), `python -m docmind.seed`, eval CLI (hit@6 100%, correctness 68.8%, faithfulness 100%, refusal accuracy 100% — identical to the committed report), frontend compose, 4/4 Playwright tests. CI green on both repos.
+- Not verified (needs owner keys): live OpenAI/Anthropic answers and embeddings, judge-graded eval numbers, 100-page PDF ingest time with real embeddings.
