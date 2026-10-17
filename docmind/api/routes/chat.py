@@ -31,7 +31,7 @@ from docmind.llm.providers import Usage, get_llm
 
 router = APIRouter(tags=["chat"])
 
-SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"}
+SSE_HEADERS = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"}
 
 
 class ChatIn(CamelModel):
