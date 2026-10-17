@@ -39,3 +39,11 @@ One line per decision, with the reason.
 - Citations are stored with document title, heading path and page next to the chunk id, so chat history renders chips without extra requests; `GET /chunks/:id` returns the passage plus its page (PDF) or section (other files) with highlight offsets. A citation to a chunk replaced by a newer upload returns 404 with a readable message.
 - Chat streams SSE events `meta` → `retrieval` (debug) → `delta`… → `done` (stored message) or `error`. The streaming generator opens its own DB session instead of reusing the request-scoped one.
 - Starter questions: the most frequent section headings turned into questions (mock); with a real LLM the headings are rewritten into natural questions and cached in Redis for an hour.
+
+## Evaluation
+- Correctness for refused answerable questions is 0; refusal accuracy is measured on the out-of-scope questions only, and false refusals (answerable → fallback) are reported separately so a bot can't score well by refusing everything.
+- Faithfulness (mock) = share of answer sentences whose content terms are ≥ 60% present in the chunks that sentence cites. With a real LLM, both correctness (rubric 0 / 0.5 / 1) and faithfulness (per-sentence verdicts) are LLM-judged; a judge failure falls back to the heuristic for that item and is logged.
+- hit@k counts an answerable item as a hit when any retrieved chunk (top-k after fusion) belongs to the expected document; items without an expected document are excluded from hit@k.
+- A run snapshots its configuration (top-k, hybrid, threshold, providers, models, prompt version, judge) so runs stay comparable after settings change. Overrides (top-k, hybrid, threshold) are per run; only one run per set may be in progress.
+- Runs execute on the Celery worker; the CLI runs synchronously in-process against the same database and writes the markdown report.
+- Cost is estimated from token usage and a small list-price table in `docmind/eval/metrics.py` (mock = $0).

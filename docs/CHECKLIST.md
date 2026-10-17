@@ -38,10 +38,11 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Tests: validator, fallback, chat citations point to real chunks, out-of-scope → fallback
 
 ### Phase 6 — Eval harness
-- [ ] Eval sets/items CRUD, CSV import, candidate generation (30, heuristic in mock)
-- [ ] Runs (Celery): hit@k, correctness, faithfulness, refusal accuracy, latency p50/p95, cost
-- [ ] Compare endpoint, CLI `python -m docmind.eval run --kb demo --set default` → `docs/eval-report.md`
-- [ ] Tests: metrics, deterministic seed-set ranges
+- [x] Eval sets/items CRUD, CSV import, candidate generation (30, heuristic in mock)
+- [x] Runs (Celery): hit@k, correctness, faithfulness, refusal accuracy, latency p50/p95, cost
+- [x] Compare endpoint, CLI `python -m docmind.eval run --kb demo --set default` → `docs/eval-report.md`
+- [x] Tests: metrics, runs, compare, CSV, generation, CLI report
+- [ ] Test: seed set (30 + 5) metrics within expected ranges (needs phase 10 seed)
 
 ### Phase 9 — Public widget API
 - [ ] `GET /public/:key/config`, `POST /public/:key/chat` (SSE), 20/min/IP limit, CORS config

@@ -1,6 +1,8 @@
 import uuid
 from typing import Any
 
+from docmind.db.session import session_scope
+from docmind.eval.runner import execute_run
 from docmind.ingestion.pipeline import run_step
 from docmind.workers.celery_app import celery_app
 
@@ -19,3 +21,10 @@ def _step(name: str) -> Any:
 
 
 STEP_TASKS: dict[str, Any] = {name: _step(name) for name in ("parse", "clean", "chunk", "embed", "index")}
+
+
+@celery_app.task(name="docmind.eval.run")
+def run_eval(run_id: str) -> str:
+    with session_scope() as db:
+        run = execute_run(db, uuid.UUID(run_id))
+        return run.status.value
