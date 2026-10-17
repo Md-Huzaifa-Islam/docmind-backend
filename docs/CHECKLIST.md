@@ -53,10 +53,10 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 ### Phase 10 — Seed & docs
 - [x] ~15 Northwind docs (markdown + PDF) written to `/seed-docs`, ingested
 - [x] Eval set 30 + 5, completed runs, ~60 historical conversations
-- [ ] README (pipeline diagram, hallucination prevention, eval table), architecture.md, portfolio.md
+- [x] README (pipeline diagram, hallucination prevention, eval table), architecture.md, portfolio.md
 
 ## Acceptance (spec §13, backend items)
-- [ ] Full app and eval suite run with zero API keys
+- [x] Full app and eval suite run with zero API keys
 - [x] Out-of-scope questions get the fallback
 - [x] `docs/eval-report.md` generated from the CLI
 - [x] Injected-instruction document does not change behavior
