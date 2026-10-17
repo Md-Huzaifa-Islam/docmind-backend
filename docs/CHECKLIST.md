@@ -26,9 +26,9 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` done & verified · `[!]` blo
 - [x] Tests: chunker boundaries/overlap/offsets, hash skip, pipeline end to end
 
 ### Phase 4 — Retrieval
-- [ ] Vector top-20 + FTS top-20 → RRF → optional rerank → top-k
+- [x] Vector top-20 + FTS top-20 → RRF → optional rerank → top-k
 - [ ] Query rewrite (LLM; mock passthrough), per-KB settings (topK, threshold, hybrid)
-- [ ] Tests: RRF merge, hybrid on/off, KB isolation
+- [x] Tests: RRF merge, hybrid on/off, KB isolation
 
 ### Phase 5 — Answering
 - [ ] `LlmProvider` (OpenAI, Anthropic, Mock extractive), grounded prompt with delimiters
