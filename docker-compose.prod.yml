@@ -1,0 +1,26 @@
+# Production override (VPS):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
+# Nothing is published on the host (Docker bypasses ufw). Postgres, Redis and the API are
+# reachable only on docmind-net, where the web container rewrites /api/v1/* to `api:8000`.
+# The real secrets must come from `.env`: compose refuses to start instead of falling back
+# to the dev defaults in docker-compose.yml / docmind/core/config.py.
+x-prod-env: &prod-env
+  ENV: production
+  COOKIE_SECURE: 'true'
+  ALLOW_PRIVATE_URLS: 'false'
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  DATABASE_URL: postgresql+psycopg://docmind:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/docmind
+  CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS in .env}
+
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  redis:
+    ports: !reset []
+  api:
+    ports: !reset []
+    environment: *prod-env
+  worker:
+    environment: *prod-env
