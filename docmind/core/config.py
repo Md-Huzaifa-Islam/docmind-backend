@@ -1,8 +1,9 @@
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -23,9 +24,11 @@ class Settings(BaseSettings):
 
     # Origins of the web app (credentialed CORS). The web app normally proxies /api/v1,
     # so this only matters when the API is called cross-origin with cookies.
-    cors_origins: list[str] = ["http://localhost:3000"]
+    # NoDecode: env values are comma-separated (or a JSON list), split by _split_csv below;
+    # without it pydantic-settings JSON-decodes list fields first and rejects plain URLs.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
     # Origins allowed to call the public widget endpoints ("*" = any site).
-    widget_allowed_origins: list[str] = ["*"]
+    widget_allowed_origins: Annotated[list[str], NoDecode] = ["*"]
 
     storage_dir: str = "./storage/uploads"
     max_upload_mb: int = 20
@@ -59,7 +62,9 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", "widget_allowed_origins", mode="before")
     @classmethod
     def _split_csv(cls, v: object) -> object:
-        if isinstance(v, str) and not v.startswith("["):
+        if isinstance(v, str):
+            if v.strip().startswith("["):
+                return json.loads(v)
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
 
