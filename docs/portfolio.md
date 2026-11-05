@@ -7,6 +7,12 @@ accounts, keys or recordings and are filled in later.
 
 DocMind: RAG AI Assistant with Citations & Evaluation | FastAPI, pgvector, Next.js, OpenAI/Claude
 
+## Live demo
+
+**https://docmind.huzaifaswe.com** (password `Demo1234!` for every account): `admin@docmind.dev`, `agent@docmind.dev`.
+
+Runs on the owner's VPS with seeded demo data and mock providers (no real SMS, email, payments or LLM calls).
+
 ## Case study
 
 **Problem.** Companies want AI support bots, but generic chatbots invent answers and nobody
@@ -46,7 +52,7 @@ In the frontend repo, `docs/screenshots/`: `chat-citation.jpg`, `evals.jpg`, `an
 
 | Item | Where it goes | Status |
 |---|---|---|
-| Live demo URL | here + both READMEs | TODO (owner) |
+| Live demo URL | here | Done (2026-11-06): https://docmind.huzaifaswe.com |
 | Hero GIF: cited answer → highlighted source | `docmind-frontend/docs/hero.gif`, top of both READMEs | TODO (owner) |
 | Loom video URL | here + Upwork | TODO (owner) |
 | OpenAI and/or Anthropic API key | backend `.env`: `LLM_PROVIDER` + `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (mock used until then) | TODO (owner) |
