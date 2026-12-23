@@ -43,6 +43,11 @@
 - Verified: 86 tests incl. the spec's seed-set test (hit@6 ≥ 95%, refusal accuracy 100%, faithfulness ≥ 95%, false refusals ≤ 10%, correctness 55–90%, p95 < 300 ms, identical metrics on a second run). In Docker: seed in 1.6 s; `make eval` → `docs/eval-report.md`: hit@6 100%, correctness 68.8%, faithfulness 100%, refusal accuracy 100%, false refusals 6.7%, p50/p95 8/13 ms.
 - Next: frontend repo (phases 7–9), then README/architecture/portfolio docs.
 
+## Google Drive connector (2026-12-23, branch `feat/drive-connector`)
+- Done: migration 0003 (`drive_connections`, `drive_roots`, Drive columns on documents, unique `(kb_id, external_id)`), Google OAuth (code + PKCE, signed single-use state) with encrypted refresh tokens, Drive v3 client (pagination, shared drives, Docs → Markdown export, 20 MB cap, refresh on 401, `invalid_grant` → reconnect), mock drive, folder browser, sync (add / re-index / remove, duplicates and unsupported files reported per folder), periodic sync via Celery beat, admin-only org-scoped API.
+- Verified: ruff, mypy strict, full pytest suite (16 new Drive tests: connect → pick → sync, edit → re-index with the same document id, trash and move-out → removed with chunks, new file, duplicate skipped, failed download retried, nested roots not duplicated, remove folder / disconnect delete documents, lock, revoked grant, OAuth PKCE and state replay / other user / denied, Google pagination and export, token encryption tamper check).
+- Not verified (needs a Google OAuth client): a real Google account end to end.
+
 ## Final verification (2026-10-18)
 - Docs: README (results table, "How hallucinations are prevented", mermaid pipeline, API, providers), `docs/architecture.md`, `docs/portfolio.md` (case study with measured numbers + owner TODO table).
 - Clean room: fresh clones of both repos, fresh volumes → `docker compose up` (17 s), `python -m docmind.seed`, eval CLI (hit@6 100%, correctness 68.8%, faithfulness 100%, refusal accuracy 100% — identical to the committed report), frontend compose, 4/4 Playwright tests. CI green on both repos.

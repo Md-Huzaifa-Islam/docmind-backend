@@ -12,6 +12,7 @@ pipeline safe under retries, redelivery and re-uploads:
 
 import hashlib
 import logging
+import os
 import time
 import uuid
 from collections.abc import Callable
@@ -76,11 +77,13 @@ def _flavor(doc: Document) -> str:
 
 
 def step_parse(db: Session, doc: Document) -> None:
-    if doc.source_type == SourceType.FILE:
+    if doc.source_type in (SourceType.FILE, SourceType.DRIVE):
         if not doc.storage_path:
             raise ParseError("Uploaded file is missing")
         data = storage.read(doc.storage_path)
-        kind, _ = detect(doc.uri, data[:8])
+        # Drive documents keep their Drive link in `uri`; the stored file name carries the type.
+        name = doc.uri if doc.source_type == SourceType.FILE else os.path.basename(doc.storage_path)
+        kind, _ = detect(name, data[:8])
         parsed = parse_bytes(kind, data)
     else:
         fetched = fetch(doc.uri)

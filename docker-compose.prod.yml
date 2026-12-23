@@ -11,6 +11,13 @@ x-prod-env: &prod-env
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
   DATABASE_URL: postgresql+psycopg://docmind:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/docmind
   CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS in .env}
+  # Google Drive connector: `mock` (demo drive) unless the Google OAuth client is configured.
+  DRIVE_PROVIDER: ${DRIVE_PROVIDER:-mock}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  DRIVE_REDIRECT_URI: ${DRIVE_REDIRECT_URI:-https://docmind.huzaifaswe.com/api/v1/drive/oauth/callback}
+  WEB_APP_URL: ${WEB_APP_URL:-https://docmind.huzaifaswe.com}
+  DRIVE_TOKEN_KEY: ${DRIVE_TOKEN_KEY:-dev-only-drive-token-key-change-me-32}
 
 services:
   postgres:
