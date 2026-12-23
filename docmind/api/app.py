@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from docmind.api.public_cors import PublicCorsMiddleware
-from docmind.api.routes import analytics, auth, chat, documents, evals, health, kbs, public
+from docmind.api.routes import analytics, auth, chat, documents, drive, evals, health, kbs, public
 from docmind.core.config import get_settings
 from docmind.core.errors import install_error_handlers
 from docmind.core.logging import configure_logging, request_id_var
@@ -72,6 +72,7 @@ def create_app() -> FastAPI:
         auth.router,
         kbs.router,
         documents.router,
+        drive.router,
         chat.router,
         evals.router,
         analytics.router,

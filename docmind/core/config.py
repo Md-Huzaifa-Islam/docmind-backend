@@ -2,8 +2,10 @@ import json
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEV_DRIVE_TOKEN_KEY = "dev-only-drive-token-key-change-me-32"
 
 
 class Settings(BaseSettings):
@@ -54,6 +56,19 @@ class Settings(BaseSettings):
     max_context_tokens: int = 3000
     max_answer_tokens: int = 4000
 
+    # Google Drive connector. `mock` serves a fixture drive, so the demo needs no Google account.
+    drive_provider: Literal["mock", "google"] = "mock"
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    # Must match an authorized redirect URI of the OAuth client.
+    drive_redirect_uri: str = "http://localhost:3000/api/v1/drive/oauth/callback"
+    # Where the OAuth callback sends the browser back to (the web app).
+    web_app_url: str = "http://localhost:3000"
+    # Encrypts stored refresh tokens (AES-GCM; the key is derived from this secret).
+    drive_token_key: str = Field(default=DEV_DRIVE_TOKEN_KEY, min_length=32)
+    drive_sync_minutes: int = 30
+    drive_max_files: int = 500
+
     public_rate_limit_per_minute: int = 20
     login_rate_limit_per_minute: int = 10
 
@@ -67,6 +82,18 @@ class Settings(BaseSettings):
                 return json.loads(v)
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
+
+    @model_validator(mode="after")
+    def _drive_secrets(self) -> "Settings":
+        # Real Google tokens must never be encrypted with the public dev key.
+        if self.env == "production" and self.drive_provider == "google":
+            if self.drive_token_key == DEV_DRIVE_TOKEN_KEY:
+                raise ValueError(
+                    "Set DRIVE_TOKEN_KEY (32+ random characters) to use Google Drive in production"
+                )
+            if not self.google_client_id or not self.google_client_secret:
+                raise ValueError("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to use Google Drive")
+        return self
 
     @property
     def default_threshold(self) -> float:

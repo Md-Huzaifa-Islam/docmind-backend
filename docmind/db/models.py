@@ -53,6 +53,7 @@ class Role(enum.StrEnum):
 class SourceType(enum.StrEnum):
     FILE = "FILE"
     URL = "URL"
+    DRIVE = "DRIVE"
 
 
 class DocStatus(enum.StrEnum):
@@ -131,6 +132,47 @@ class Document(Base):
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Google Drive documents: the Drive file id and version, and the synced folder they came from.
+    # `uri` holds the file's Drive link.
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    external_version: Mapped[str | None] = mapped_column(String(100))
+    drive_root_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("drive_roots.id", ondelete="SET NULL"))
+
+
+class DriveConnection(Base):
+    """One Google Drive account connected to a knowledge base. The refresh token is encrypted."""
+
+    __tablename__ = "drive_connections"
+    id: Mapped[uuid.UUID] = _id()
+    kb_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE"), unique=True
+    )
+    provider: Mapped[str] = mapped_column(String(20))  # mock | google
+    account_email: Mapped[str] = mapped_column(String(320), default="")
+    refresh_token_enc: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="connected")  # connected | needs_reconnect
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DriveRoot(Base):
+    """A Drive folder whose files (recursively) are synced into the knowledge base."""
+
+    __tablename__ = "drive_roots"
+    __table_args__ = (UniqueConstraint("connection_id", "folder_id", name="uq_drive_root_folder"),)
+    id: Mapped[uuid.UUID] = _id()
+    connection_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("drive_connections.id", ondelete="CASCADE"), index=True
+    )
+    folder_id: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | syncing | synced | error
+    # Last sync: counts plus skipped files with reasons.
+    report: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
 
 
 class DocumentText(Base):

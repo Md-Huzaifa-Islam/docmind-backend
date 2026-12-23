@@ -16,6 +16,11 @@ celery_app.conf.update(
     task_eager_propagates=False,
     broker_connection_retry_on_startup=True,
     worker_hijack_root_logger=False,
+    # Google Drive folders are re-synced on a timer (the worker runs with --beat).
+    beat_schedule={
+        "drive-sync-all": {"task": "docmind.drive.sync_all", "schedule": settings.drive_sync_minutes * 60.0},
+    },
+    beat_schedule_filename="/tmp/docmind-celerybeat-schedule",
 )
 
 HEARTBEAT_FILE = "/tmp/docmind-worker-ready"

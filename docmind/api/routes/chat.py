@@ -200,6 +200,7 @@ def chunk_view(db: Session, chunk: Chunk, document: Document) -> dict[str, Any]:
         "fileUrl": f"/api/v1/documents/{document.id}/file"
         if document.source_type == SourceType.FILE
         else None,
+        # Drive documents: `uri` is the file's Google Drive link.
         "pageNumber": chunk.page_number,
         "pageCount": document.page_count,
         "headingPath": chunk.heading_path,
