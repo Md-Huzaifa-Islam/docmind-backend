@@ -59,7 +59,7 @@ real providers are an owner TODO (they need API keys). Regenerate with `make eva
 ```mermaid
 flowchart LR
   subgraph Ingestion[Ingestion — Celery worker]
-    U[Upload / URL / sitemap] --> P[parse] --> C[clean] --> K[chunk<br/>500 tok, 80 overlap,<br/>headings + pages] --> E[embed<br/>batched] --> I[index<br/>atomic swap]
+    U[Upload / URL / sitemap /<br/>Google Drive sync] --> P[parse] --> C[clean] --> K[chunk<br/>500 tok, 80 overlap,<br/>headings + pages] --> E[embed<br/>batched] --> I[index<br/>atomic swap]
   end
   I --> DB[(Postgres<br/>pgvector HNSW<br/>+ tsvector GIN)]
   Q[Question] --> RW[rewrite follow-up] --> V[vector top-20] & F[full-text top-20]
@@ -96,6 +96,25 @@ Set in `.env` (see `.env.example`):
 | `LLM_PROVIDER=openai` + `OPENAI_API_KEY` | OpenAI chat completions (`gpt-4.1-mini` by default) |
 | `EMBEDDING_PROVIDER=openai` + `EMBEDDING_DIM=1536` | `text-embedding-3-small`. The dimension is fixed per database: use a fresh volume (`docker compose down -v`) and re-seed |
 
+### Google Drive folders
+
+A knowledge base can sync Google Drive folders (Sources page → Google Drive). Pick folders once;
+DocMind lists them every `DRIVE_SYNC_MINUTES` (default 30) and on "Sync now":
+
+- new files are downloaded and ingested, a changed file (new Drive `version`) is re-indexed with an
+  atomic chunk swap, and a file that is deleted, trashed or moved out of every synced folder is
+  removed with its chunks;
+- Google Docs are exported as Markdown (headings kept for citations), Slides as text, PDF/DOCX/MD/TXT
+  downloaded as they are; Sheets, images and other types are listed as skipped with a reason;
+- citations link to the file in Drive.
+
+With `DRIVE_PROVIDER=mock` (the default) the Connect button attaches a demo drive, so it works with no
+Google account. For real Drive: create an OAuth client of type *Web application* in Google Cloud, add
+`DRIVE_REDIRECT_URI` as an authorized redirect URI, and set `DRIVE_PROVIDER=google`,
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `DRIVE_TOKEN_KEY`. The scope is `drive.readonly`
+(restricted): fine with test users or an internal Workspace app; a public app needs Google's
+verification. Refresh tokens are stored AES-GCM encrypted.
+
 With a real LLM, query rewriting, starter questions, candidate generation and the eval judge
 (correctness 0 / 0.5 / 1 and per-sentence faithfulness) use it automatically.
 
@@ -109,6 +128,7 @@ With a real LLM, query rewriting, starter questions, candidate generation and th
 | Chat | `POST /kbs/:id/chat` (SSE), `GET /conversations?kbId=`, `GET/PATCH/DELETE /conversations/:id`, `GET /chunks/:id`, `POST /messages/:id/feedback`, `GET /kbs/:id/suggestions` |
 | Widget (public) | `GET /public/:key/config`, `POST /public/:key/chat` (SSE, 20/min/IP), `GET /public/:key/chunks/:id`, `POST /public/:key/messages/:id/feedback` |
 | Evals | `GET/POST /kbs/:id/eval-sets`, `GET/PATCH/DELETE /eval-sets/:id`, items CRUD, `POST /eval-sets/:id/import` (CSV), `POST /eval-sets/:id/generate`, `POST/GET /eval-sets/:id/runs`, `GET /eval-runs/:id`, `GET /eval-runs/compare?a=&b=` |
+| Google Drive (admin) | `GET/DELETE /kbs/:id/drive`, `POST /kbs/:id/drive/connect`, `GET /drive/oauth/callback`, `GET /kbs/:id/drive/folders?parent=`, `POST /kbs/:id/drive/roots`, `DELETE /kbs/:id/drive/roots/:rootId`, `POST /kbs/:id/drive/sync` |
 | Analytics | `GET /kbs/:id/analytics?days=30` |
 
 CLI: `python -m docmind.eval run --kb demo --set default [--top-k 4] [--no-hybrid] [--out docs/eval-report.md]`.

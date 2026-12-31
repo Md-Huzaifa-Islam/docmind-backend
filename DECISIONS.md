@@ -24,6 +24,18 @@ One line per decision, with the reason.
 - URL ingestion is SSRF-guarded (http/https only, every resolved IP must be public, redirects re-checked, 10 s timeout, 5 MB cap). Sitemaps are capped at 50 pages.
 - Pipeline intermediate results (raw text, cleaned text, chunks) are stored in Postgres rather than passed through Redis, so each step is retryable on its own and large documents don't bloat the broker.
 
+## Google Drive connector (2026-12-23)
+- One Drive connection per knowledge base, owned by an admin; the KB syncs chosen folders ("roots") recursively. Per-file picking was left out: folders are how teams organise documentation, and a folder sync picks up new files without anyone coming back.
+- Scope `drive.readonly`, not `drive.file`: `drive.file` only sees files the user opened with the app (it would need Google's Picker for every file), so it can't follow a folder. `drive.readonly` is a restricted scope; the README says what that means for verification.
+- OAuth is the authorization-code flow with PKCE. `state` is a short-lived JWT bound to the KB and the admin who started it, and the PKCE verifier sits in Redis under a single-use nonce, so a callback can't be replayed or completed by another user. The callback goes through the web origin (`/api/v1` is proxied), so the session cookie authenticates it.
+- Refresh tokens are encrypted with AES-256-GCM under `DRIVE_TOKEN_KEY` (production refuses the dev key with the Google provider). Disconnect revokes the grant at Google and deletes the KB's Drive documents.
+- Sync is a full listing diff keyed by Drive file id + `version`, not the Changes API. A KB has at most `DRIVE_MAX_FILES` (500) files, so a listing is a handful of calls, and the diff naturally catches deletes, trashing and moves out of the folder, which the Changes API reports only per file and needs a page token per drive. Unchanged files cost nothing beyond the listing.
+- A file whose listing failed keeps its documents (a Drive outage doesn't empty the KB). A revoked grant marks the connection `needs_reconnect`; documents stay searchable until the admin reconnects or disconnects.
+- Google Docs are exported as Markdown, so their headings become heading paths in citations; Slides as plain text. Sheets are skipped: a spreadsheet chunked as prose answers badly, and it deserves its own table-aware ingestion.
+- A file with the same bytes as an existing document is skipped (the KB keeps one copy, as with uploads). Re-ingestion reuses the pipeline and its atomic chunk-generation swap, so answers never see a half-indexed file.
+- Syncs run in the Celery worker; the worker also runs beat (`--beat`) for the periodic sync, and a Redis lock per KB keeps two syncs from overlapping. One beat is enough for this single-worker deployment.
+- `DRIVE_PROVIDER=mock` serves a fixture drive (Google Docs, a PDF, a DOCX, a Sheet, an image, nested and confidential folders), so the demo and the tests need no Google account.
+
 ## Retrieval & answering
 - The refusal threshold uses the best cosine similarity among the retrieved chunks (not the RRF score, which only encodes rank). Defaults are per embedding provider and editable per knowledge base.
 - Two refusal gates: (1) best similarity below the threshold → fallback without calling the LLM (saves cost and latency); (2) after generation, an answer with no valid citation → fallback. This is stricter than the spec's "no citations AND low score", and matches "every factual sentence must map to a chunk".

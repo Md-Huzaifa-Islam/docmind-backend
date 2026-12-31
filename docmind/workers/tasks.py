@@ -23,6 +23,20 @@ def _step(name: str) -> Any:
 STEP_TASKS: dict[str, Any] = {name: _step(name) for name in ("parse", "clean", "chunk", "embed", "index")}
 
 
+@celery_app.task(name="docmind.drive.sync")
+def drive_sync(kb_id: str) -> str:
+    from docmind.drive.service import sync_kb
+
+    return str(sync_kb(uuid.UUID(kb_id)).get("status"))
+
+
+@celery_app.task(name="docmind.drive.sync_all")
+def drive_sync_all() -> int:
+    from docmind.drive.service import sync_all
+
+    return sync_all()
+
+
 @celery_app.task(name="docmind.eval.run")
 def run_eval(run_id: str) -> str:
     with session_scope() as db:
